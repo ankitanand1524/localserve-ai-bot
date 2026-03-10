@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LocalServe — Hybrid Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Fraunces:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg: #0C0E14;
+  --panel: #111520;
+  --border: rgba(255,255,255,0.08);
+  --green: #22C55E;
+  --yellow: #EAB308;
+  --blue: #3B82F6;
+  --purple: #A855F7;
+  --red: #EF4444;
+  --teal: #14B8A6;
+  --text: #E2E8F0;
+  --muted: #64748B;
+  --mono: 'IBM Plex Mono', monospace;
+  --serif: 'Fraunces', serif;
+  --sans: 'DM Sans', sans-serif;
+}
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; padding: 40px 24px; }
+
+.page { max-width: 960px; margin: 0 auto; }
+
+/* Header */
+.header { text-align: center; margin-bottom: 48px; }
+.eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+h1 { font-family: var(--serif); font-size: 40px; font-weight: 900; line-height: 1.1; margin-bottom: 8px; }
+h1 em { color: var(--green); font-style: normal; }
+.tagline { font-size: 14px; color: var(--muted); font-weight: 300; }
+
+/* Legend */
+.legend { display: flex; gap: 20px; justify-content: center; margin-bottom: 40px; flex-wrap: wrap; }
+.leg-item { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.05em; }
+.leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+/* Main arch diagram */
+.arch { display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr; gap: 0; align-items: center; margin-bottom: 48px; }
+
+.layer {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px 20px;
+  position: relative;
+}
+.layer-badge {
+  position: absolute;
+  top: -11px; left: 50%; transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 3px 12px;
+  border-radius: 100px;
+  white-space: nowrap;
+}
+.badge-node   { background: #1A3320; color: var(--green); border: 1px solid #2A5A38; }
+.badge-python { background: #1A1A3A; color: #818CF8; border: 1px solid #3A3A6A; }
+.badge-data   { background: #1A2A3A; color: var(--blue); border: 1px solid #2A4A6A; }
+
+.layer-title { font-family: var(--serif); font-size: 18px; font-weight: 900; margin-bottom: 4px; text-align: center; }
+.layer-sub   { font-family: var(--mono); font-size: 9px; color: var(--muted); text-align: center; margin-bottom: 16px; letter-spacing: 0.08em; }
+
+.node {
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  border: 1px solid;
+  cursor: default;
+  transition: transform 0.15s;
+}
+.node:hover { transform: translateX(3px); }
+.node:last-child { margin-bottom: 0; }
+.node-name { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.node-desc { font-size: 10px; color: var(--muted); line-height: 1.4; }
+.node-tag  { font-family: var(--mono); font-size: 8px; margin-top: 4px; padding: 1px 6px; border-radius: 3px; display: inline-block; }
+
+/* node colour variants */
+.n-green  { background: rgba(34,197,94,0.06);   border-color: rgba(34,197,94,0.25);  }
+.n-yellow { background: rgba(234,179,8,0.06);   border-color: rgba(234,179,8,0.25);  }
+.n-purple { background: rgba(168,85,247,0.06);  border-color: rgba(168,85,247,0.25); }
+.n-blue   { background: rgba(59,130,246,0.06);  border-color: rgba(59,130,246,0.25); }
+.n-teal   { background: rgba(20,184,166,0.06);  border-color: rgba(20,184,166,0.25); }
+.n-red    { background: rgba(239,68,68,0.06);   border-color: rgba(239,68,68,0.25);  }
+
+.n-green  .node-name { color: var(--green);  }
+.n-yellow .node-name { color: var(--yellow); }
+.n-purple .node-name { color: #A78BFA;       }
+.n-blue   .node-name { color: var(--blue);   }
+.n-teal   .node-name { color: var(--teal);   }
+.n-red    .node-name { color: var(--red);    }
+
+.t-green  { background: rgba(34,197,94,0.12);  color: var(--green);  }
+.t-yellow { background: rgba(234,179,8,0.12);  color: var(--yellow); }
+.t-purple { background: rgba(168,85,247,0.12); color: #A78BFA;       }
+.t-blue   { background: rgba(59,130,246,0.12); color: var(--blue);   }
+.t-teal   { background: rgba(20,184,166,0.12); color: var(--teal);   }
+
+/* Arrow column */
+.arrow-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 4px;
+}
+.arrow-line {
+  width: 2px;
+  flex: 1;
+  background: var(--border);
+  position: relative;
+}
+.arrow-label {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--muted);
+  writing-mode: vertical-rl;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  padding: 6px 0;
+}
+.arrow-head { color: var(--muted); font-size: 14px; line-height: 1; }
+
+/* Flow description */
+.flow-section { margin-bottom: 40px; }
+.flow-title { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+.flow-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.flow-steps { display: flex; flex-direction: column; gap: 3px; }
+.flow-step {
+  display: grid;
+  grid-template-columns: 28px 90px 1fr 100px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  transition: border-color 0.15s;
+}
+.flow-step:hover { border-color: rgba(255,255,255,0.16); }
+.step-num { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.step-who { font-family: var(--mono); font-size: 9px; font-weight: 600; padding: 2px 8px; border-radius: 4px; text-align: center; letter-spacing: 0.05em; }
+.who-node   { background: rgba(34,197,94,0.12);  color: var(--green);  }
+.who-python { background: rgba(99,102,241,0.12); color: #818CF8;        }
+.who-ext    { background: rgba(59,130,246,0.12); color: var(--blue);   }
+.who-data   { background: rgba(20,184,166,0.12); color: var(--teal);   }
+.step-desc { color: var(--text); line-height: 1.4; }
+.step-tech { font-family: var(--mono); font-size: 9px; color: var(--muted); text-align: right; }
+
+/* Why section */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.why-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.why-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.wc-node::before   { background: linear-gradient(90deg, var(--green), transparent); }
+.wc-python::before { background: linear-gradient(90deg, #818CF8, transparent); }
+.why-label { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 8px; }
+.wc-node   .why-label { color: var(--green); }
+.wc-python .why-label { color: #818CF8;       }
+.why-title { font-family: var(--serif); font-size: 18px; font-weight: 900; margin-bottom: 12px; }
+.why-item { font-size: 12px; color: var(--muted); padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; line-height: 1.4; }
+.why-item:last-child { border-bottom: none; }
+.wi-check { flex-shrink: 0; }
+.wc-node   .wi-check { color: var(--green); }
+.wc-python .wi-check { color: #818CF8;       }
+
+/* Port table */
+.port-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--panel); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+.port-table thead tr { background: rgba(255,255,255,0.04); }
+.port-table thead th { padding: 10px 16px; text-align: left; font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.port-table tbody tr { border-top: 1px solid var(--border); }
+.port-table td { padding: 10px 16px; }
+.port-table .mono { font-family: var(--mono); font-size: 11px; }
+
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="eyebrow">// System Design</div>
+    <h1>LocalServe <em>Hybrid</em> Architecture</h1>
+    <div class="tagline">Node.js for webhook concurrency · Python for everything AI & logic</div>
+  </div>
+
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>Node.js — Webhook Gateway</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#818CF8"></div>Python — Bot Engine</div>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--blue)"></div>External APIs</div>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--teal)"></div>Data Layer</div>
+  </div>
+
+  <!-- MAIN ARCHITECTURE DIAGRAM -->
+  <div class="arch" style="min-height:480px; margin-bottom:48px;">
+
+    <!-- Node.js layer -->
+    <div class="layer" style="align-self:stretch;">
+      <div class="layer-badge badge-node">Node.js · Port 3000</div>
+      <div class="layer-title">Webhook Gateway</div>
+      <div class="layer-sub">CONCURRENCY LAYER</div>
+
+      <div class="node n-green">
+        <div class="node-name">WhatsApp Receiver</div>
+        <div class="node-desc">Receives Meta webhook POST. Responds 200 in &lt;5ms — before any processing.</div>
+        <span class="node-tag t-green">express</span>
+      </div>
+      <div class="node n-yellow">
+        <div class="node-name">Signature Verifier</div>
+        <div class="node-desc">Validates HMAC-SHA256 from Meta. Rejects invalid requests instantly.</div>
+        <span class="node-tag t-yellow">crypto</span>
+      </div>
+      <div class="node n-green">
+        <div class="node-name">Message Queue</div>
+        <div class="node-desc">Buffers incoming messages. Handles burst traffic without dropping any.</div>
+        <span class="node-tag t-green">in-process queue</span>
+      </div>
+      <div class="node n-yellow">
+        <div class="node-name">Rate Limiter</div>
+        <div class="node-desc">20 requests/min per phone number. Blocks abuse before it hits Python.</div>
+        <span class="node-tag t-yellow">express-rate-limit</span>
+      </div>
+      <div class="node n-green">
+        <div class="node-name">HTTP Forwarder</div>
+        <div class="node-desc">POSTs clean message payload to Python engine via internal HTTP.</div>
+        <span class="node-tag t-green">axios → :8000</span>
+      </div>
+    </div>
+
+    <!-- Arrow 1 -->
+    <div class="arrow-col" style="height:100%;">
+      <div class="arrow-head">↓</div>
+      <div class="arrow-label">HTTP POST /process</div>
+      <div class="arrow-head">↓</div>
+    </div>
+
+    <!-- Python layer -->
+    <div class="layer" style="align-self:stretch;">
+      <div class="layer-badge badge-python">Python · Port 8000</div>
+      <div class="layer-title">Bot Engine</div>
+      <div class="layer-sub">INTELLIGENCE LAYER</div>
+
+      <div class="node n-purple">
+        <div class="node-name">Orchestrator</div>
+        <div class="node-desc">Routes each message to the correct agent. Manages conversation state.</div>
+        <span class="node-tag t-purple">orchestrator.py</span>
+      </div>
+      <div class="node n-purple">
+        <div class="node-name">NLP Agent</div>
+        <div class="node-desc">Claude Haiku extracts service type, location, filters from raw text. Handles Hinglish.</div>
+        <span class="node-tag t-purple">nlp.py · Claude Haiku</span>
+      </div>
+      <div class="node n-purple">
+        <div class="node-name">Search Agent</div>
+        <div class="node-desc">Geocodes address → queries Google Places → ranks by distance + rating.</div>
+        <span class="node-tag t-purple">search.py</span>
+      </div>
+      <div class="node n-purple">
+        <div class="node-name">Formatter Agent</div>
+        <div class="node-desc">Formats results into clean, emoji-rich WhatsApp message strings.</div>
+        <span class="node-tag t-purple">formatter.py</span>
+      </div>
+      <div class="node n-purple">
+        <div class="node-name">WA Reply Sender</div>
+        <div class="node-desc">Calls Meta Cloud API to send the reply back to the user.</div>
+        <span class="node-tag t-purple">whatsapp.py</span>
+      </div>
+    </div>
+
+    <!-- Arrow 2 -->
+    <div class="arrow-col" style="height:100%;">
+      <div class="arrow-head">↓</div>
+      <div class="arrow-label">External APIs</div>
+      <div class="arrow-head">↓</div>
+    </div>
+
+    <!-- Data / external layer -->
+    <div class="layer" style="align-self:stretch;">
+      <div class="layer-badge badge-data">External Services</div>
+      <div class="layer-title">APIs & Data</div>
+      <div class="layer-sub">PERSISTENCE LAYER</div>
+
+      <div class="node n-blue">
+        <div class="node-name">WhatsApp Cloud API</div>
+        <div class="node-desc">Meta's API. Webhook inbound from here. Reply outbound to here.</div>
+        <span class="node-tag t-blue">Meta</span>
+      </div>
+      <div class="node n-blue">
+        <div class="node-name">Claude Haiku API</div>
+        <div class="node-desc">Anthropic's fastest model for NLP. ~₹0.02 per 1K messages.</div>
+        <span class="node-tag t-blue">Anthropic</span>
+      </div>
+      <div class="node n-blue">
+        <div class="node-name">Google Places API</div>
+        <div class="node-desc">Geocoding + nearby search. Pan-India coverage built-in.</div>
+        <span class="node-tag t-blue">Google Cloud</span>
+      </div>
+      <div class="node n-teal">
+        <div class="node-name">Redis (Upstash)</div>
+        <div class="node-desc">Session context per user. 30 min TTL. Shared by both services.</div>
+        <span class="node-tag t-teal">upstash.com</span>
+      </div>
+      <div class="node n-teal">
+        <div class="node-name">MongoDB Atlas</div>
+        <div class="node-desc">Provider DB, booking history, user logs.</div>
+        <span class="node-tag t-teal">Free M0</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MESSAGE FLOW -->
+  <div class="flow-section">
+    <div class="flow-title">Message Flow — What happens when a user sends "car wash near Bandra"</div>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-num">01</div>
+        <div class="step-who who-ext">META</div>
+        <div class="step-desc">Meta sends a POST to <code>https://yourapp.com/webhook</code> with the message payload</div>
+        <div class="step-tech">HTTPS POST</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">02</div>
+        <div class="step-who who-node">NODE.JS</div>
+        <div class="step-desc">Express receives it. Responds <strong>200 OK instantly</strong> (within 5ms). Meta is happy and won't retry.</div>
+        <div class="step-tech">res.sendStatus(200)</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">03</div>
+        <div class="step-who who-node">NODE.JS</div>
+        <div class="step-desc">Verifies HMAC-SHA256 signature. Rate limits by phone number. Queues message for forwarding.</div>
+        <div class="step-tech">crypto + rate-limit</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">04</div>
+        <div class="step-who who-node">NODE.JS</div>
+        <div class="step-desc">Forwards clean payload to Python engine: <code>POST localhost:8000/process</code></div>
+        <div class="step-tech">axios · internal</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">05</div>
+        <div class="step-who who-python">PYTHON</div>
+        <div class="step-desc">FastAPI receives it. Orchestrator loads session from Redis. Calls NLP Agent.</div>
+        <div class="step-tech">FastAPI + Redis</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">06</div>
+        <div class="step-who who-python">PYTHON</div>
+        <div class="step-desc">Claude Haiku extracts: service_type=car_wash, location=Bandra Mumbai</div>
+        <div class="step-tech">Claude Haiku API</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">07</div>
+        <div class="step-who who-python">PYTHON</div>
+        <div class="step-desc">Search Agent geocodes "Bandra Mumbai" → calls Google Places → ranks top 3 by score</div>
+        <div class="step-tech">Google Places API</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">08</div>
+        <div class="step-who who-python">PYTHON</div>
+        <div class="step-desc">Formatter turns results into a clean WhatsApp message. Saves session to Redis.</div>
+        <div class="step-tech">formatter.py</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">09</div>
+        <div class="step-who who-python">PYTHON</div>
+        <div class="step-desc">Calls Meta Cloud API directly to send the reply to the user's WhatsApp.</div>
+        <div class="step-tech">Meta Cloud API</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">10</div>
+        <div class="step-who who-ext">USER</div>
+        <div class="step-desc">User receives 3 car wash results with ratings, distance, and prices. Total time: ~3–4 sec.</div>
+        <div class="step-tech">WhatsApp ✅</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHY THIS SPLIT -->
+  <div class="flow-section">
+    <div class="flow-title">Why this split works perfectly</div>
+    <div class="why-grid">
+      <div class="why-card wc-node">
+        <div class="why-label">Node.js — Webhook Gateway</div>
+        <div class="why-title">Handles the traffic</div>
+        <div class="why-item"><span class="wi-check">✓</span>Responds to Meta in &lt;5ms — never times out, never retries</div>
+        <div class="why-item"><span class="wi-check">✓</span>Handles 10,000 concurrent connections with zero blocking</div>
+        <div class="why-item"><span class="wi-check">✓</span>Signature verification, rate limiting — all CPU-light tasks</div>
+        <div class="why-item"><span class="wi-check">✓</span>Tiny codebase (~80 lines) — easy to understand and maintain</div>
+        <div class="why-item"><span class="wi-check">✓</span>If Python is slow/down, Node still buffers and queues messages</div>
+      </div>
+      <div class="why-card wc-python">
+        <div class="why-label">Python — Bot Engine</div>
+        <div class="why-title">Handles the intelligence</div>
+        <div class="why-item"><span class="wi-check">✓</span>Anthropic SDK, Google Maps SDK — best-in-class Python libraries</div>
+        <div class="why-item"><span class="wi-check">✓</span>AsyncIO handles concurrent AI calls without blocking</div>
+        <div class="why-item"><span class="wi-check">✓</span>Readable, maintainable code for your mixed-tech background</div>
+        <div class="why-item"><span class="wi-check">✓</span>Easy to add LangChain, CrewAI later for Phase 2 booking agents</div>
+        <div class="why-item"><span class="wi-check">✓</span>All business logic in one language — no context switching</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PORTS & DEPLOYMENT -->
+  <div class="flow-section">
+    <div class="flow-title">Ports, Deployment & Communication</div>
+    <table class="port-table">
+      <thead><tr><th>Service</th><th>Language</th><th>Port</th><th>Public?</th><th>Deploy to</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Webhook Gateway</strong></td>
+          <td><span style="color:var(--green); font-family:var(--mono); font-size:11px;">Node.js</span></td>
+          <td class="mono">3000</td>
+          <td>✅ Yes — Meta calls this</td>
+          <td>Railway service 1</td>
+        </tr>
+        <tr>
+          <td><strong>Bot Engine</strong></td>
+          <td><span style="color:#818CF8; font-family:var(--mono); font-size:11px;">Python</span></td>
+          <td class="mono">8000</td>
+          <td>🔒 Private — internal only</td>
+          <td>Railway service 2</td>
+        </tr>
+        <tr>
+          <td><strong>Redis</strong></td>
+          <td><span style="color:var(--teal); font-family:var(--mono); font-size:11px;">Upstash</span></td>
+          <td class="mono">6380</td>
+          <td>🔒 TLS — both services</td>
+          <td>upstash.com (free)</td>
+        </tr>
+        <tr>
+          <td><strong>MongoDB</strong></td>
+          <td><span style="color:var(--teal); font-family:var(--mono); font-size:11px;">Atlas</span></td>
+          <td class="mono">27017</td>
+          <td>🔒 Private — Python only</td>
+          <td>cloud.mongodb.com (free)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>
